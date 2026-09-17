@@ -2,7 +2,7 @@ package mailer
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"sync"
 )
 
@@ -49,13 +49,22 @@ func (f *Fake) Reset() {
 	f.sent = nil
 }
 
-// Logger writes messages to the standard logger instead of sending them. It is
-// the development fallback when Postmark credentials are absent, so the
-// confirmation link can be copied out of the server log.
+// Logger logs messages instead of sending them. It is the development
+// fallback when Postmark credentials are absent, so the confirmation link can
+// be copied out of the server log.
+//
+// The body goes in a single field rather than across lines: one event is one
+// line, and a multi-line record is unparseable downstream. It is also why this
+// is a development-only path — the body of a real message never belongs in a
+// shared log stream.
 type Logger struct{}
 
-func (Logger) Send(_ context.Context, m Message) error {
-	log.Printf("[mailer] would send to %s on stream %q\n  subject: %s\n%s",
-		m.To, m.Stream, m.Subject, m.TextBody)
+func (Logger) Send(ctx context.Context, m Message) error {
+	slog.InfoContext(ctx, "email not sent",
+		"reason", "no mailer configured",
+		"to", m.To,
+		"stream", m.Stream,
+		"subject", m.Subject,
+		"body", m.TextBody)
 	return nil
 }

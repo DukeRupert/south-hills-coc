@@ -42,6 +42,7 @@ Internet → Outer Caddy (HTTPS) → Docker Container (HTTP:8082)
 - `internal/handlers/pages.go` - Page handler funcs (Home, About, etc.)
 - `internal/handlers/contact.go` - Contact form API (Turnstile + Postmark)
 - `internal/data/data.go` - Leadership + ministries YAML data (go:embed)
+- `internal/logging/` - JSON logger, request middleware, real-client-IP helper
 - `internal/newsletter/` - Subscriber store (SQLite, embedded migrations)
 - `internal/mailer/` - Mailer interface, Postmark client, test fake
 - `internal/handlers/newsletter.go` - Signup/confirm/unsubscribe handlers, bot mitigation
@@ -142,6 +143,47 @@ a deploy self-invalidating — new bytes, new URL, no manual purge.
   cannot be fingerprinted.
 - Assets are read from disk, not `embed.FS` — Tailwind builds `main.css` in a
   Docker stage after the Go build, so the file does not exist at compile time.
+
+## Logging
+
+The fleet structured logging standard (`~/logging-standard.md`) is a contract,
+not a local preference: Alloy ships stdout to a shared Loki instance, so the
+format has to match every other service. `internal/logging` implements it.
+
+- **One JSON object per line on stdout, nothing else.** No `log.Printf`, no
+  plain text, no ANSI, no multi-line records. `logging.Init` installs the slog
+  JSON handler as the default, which also routes any stray stdlib `log` call
+  through the same handler, and `http.Server.ErrorLog` is wired to it so a bad
+  request line does not print plain text to stderr.
+- **Timestamps are UTC.** slog stamps local time by default; a `ReplaceAttr`
+  hook converts it. A fleet of mixed offsets makes correlation guesswork.
+- **`msg` is a stable, low-cardinality event name.** Never interpolate a value
+  into it — `slog.Error("email send failed", "to_domain", d)`, never
+  `"email to bob@x.com failed"`. Renaming one breaks saved Loki queries.
+- **One request, one line.** `logging.Middleware` wraps the whole mux and emits
+  `msg":"request"` at INFO with `request_id`, `method`, `path` (no query),
+  `query`, `status` (integer), `duration_ms` (fractional ms, never seconds),
+  `remote_ip`, `user_agent`, `referer`. Handlers must not log their own
+  request lines.
+- **A 5xx is `msg":"request failed"` at ERROR**, a separate event name rather
+  than a status range to regex. A handler that turns an error into a 5xx calls
+  `logging.Fail(r.Context(), err)`; the middleware attaches it as `error`.
+  4xx stays `"request"` at INFO — it is normal traffic.
+- **Logs inside a request use `logging.From(r.Context())`**, which carries
+  `request_id`. `slog.Info` directly is for startup and other work outside a
+  request. This is why `render` takes `*http.Request`.
+- **`/api/health` logs at DEBUG**, so it vanishes in production rather than
+  adding ~1,440 lines a day.
+- **No secrets, no PII in the shared stream.** Subscriber addresses are logged
+  as `emailDomain(addr)`, not in full. `mailer.Logger` logs a whole message
+  body and is a development-only fallback.
+- **Never assume a field is a Loki label.** Alloy sets `host`, `client`,
+  `service`, `level`, `env`; everything else lives in the body. `request_id`
+  especially must stay a body field — as a label it would be one stream per
+  request.
+
+`internal/logging/logging_test.go` asserts the envelope, so a change that
+breaks the contract fails the build rather than silently breaking dashboards.
 
 ## Newsletter
 

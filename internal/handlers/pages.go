@@ -7,7 +7,7 @@ import (
 )
 
 func (h *Handler) Home(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "home", PageData{
+	h.render(w, r, "home", PageData{
 		Title:       "South Hills Church of Christ | Helena, MT | Sunday Worship 10:30 AM",
 		IsHome:      true,
 		CurrentPath: "/",
@@ -15,7 +15,7 @@ func (h *Handler) Home(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Visit(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "visit", PageData{
+	h.render(w, r, "visit", PageData{
 		Title:       "Plan Your Visit",
 		Description: "Visit South Hills Church of Christ in Helena, MT. Sunday Bible Class at 9:30 AM, Worship at 10:30 AM. Located at 2294 Deerfield Ln. Families welcome!",
 		CurrentPath: "/visit/",
@@ -23,7 +23,7 @@ func (h *Handler) Visit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Contact(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "contact", PageData{
+	h.render(w, r, "contact", PageData{
 		Title:       "Contact Us",
 		Description: "Contact South Hills Church of Christ in Helena, Montana. Call (406) 442-8950 or visit us at 2294 Deerfield Ln, Helena, MT 59601.",
 		CurrentPath: "/contact/",
@@ -31,7 +31,7 @@ func (h *Handler) Contact(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) About(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "about", PageData{
+	h.render(w, r, "about", PageData{
 		Title:       "About Us",
 		Description: "Learn about South Hills Church of Christ, a Bible-based congregation in Helena, Montana. Established in 2011, we're focused on revealing God, renewing lives, and rejoicing together.",
 		CurrentPath: "/about/",
@@ -40,7 +40,7 @@ func (h *Handler) About(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Leadership(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "about-leadership", PageData{
+	h.render(w, r, "about-leadership", PageData{
 		Title:       "Church Leadership",
 		Description: "Meet the ministers, elders, and deacons serving South Hills Church of Christ in Helena, Montana. Our leadership team is committed to shepherding our congregation.",
 		CurrentPath: "/about/leadership/",
@@ -49,7 +49,7 @@ func (h *Handler) Leadership(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Doctrine(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "about-doctrine", PageData{
+	h.render(w, r, "about-doctrine", PageData{
 		Title:       "What We Believe",
 		Description: "Discover the beliefs and doctrine of South Hills Church of Christ in Helena, MT. We are a non-denominational, Bible-based congregation following New Testament Christianity.",
 		CurrentPath: "/about/doctrine/",
@@ -57,7 +57,7 @@ func (h *Handler) Doctrine(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Ministries(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "ministries", PageData{
+	h.render(w, r, "ministries", PageData{
 		Title:       "Ministries",
 		Description: "Explore ministries at South Hills Church of Christ in Helena, Montana. Programs for women, men, youth, children, and community outreach opportunities.",
 		CurrentPath: "/ministries/",
@@ -75,7 +75,7 @@ func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
 	prev, next := adjacentMonths(year, month)
 	label := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC).Format("January 2006")
 
-	h.render(w, "events", PageData{
+	h.render(w, r, "events", PageData{
 		Title:       "Events & Building Use",
 		Description: "View the building calendar and request to use the South Hills Church of Christ building for your event.",
 		CurrentPath: "/events/",

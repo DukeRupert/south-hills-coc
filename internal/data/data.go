@@ -2,7 +2,8 @@ package data
 
 import (
 	"embed"
-	"log"
+	"log/slog"
+	"os"
 
 	"gopkg.in/yaml.v3"
 )
@@ -51,11 +52,11 @@ type MinistriesData struct {
 func LoadLeadership() *LeadershipData {
 	b, err := dataFS.ReadFile("leadership.yaml")
 	if err != nil {
-		log.Fatalf("failed to read leadership.yaml: %v", err)
+		fatal("read embedded data failed", "file", "leadership.yaml", "error", err.Error())
 	}
 	var d LeadershipData
 	if err := yaml.Unmarshal(b, &d); err != nil {
-		log.Fatalf("failed to parse leadership.yaml: %v", err)
+		fatal("parse embedded data failed", "file", "leadership.yaml", "error", err.Error())
 	}
 	return &d
 }
@@ -63,11 +64,19 @@ func LoadLeadership() *LeadershipData {
 func LoadMinistries() *MinistriesData {
 	b, err := dataFS.ReadFile("ministries.yaml")
 	if err != nil {
-		log.Fatalf("failed to read ministries.yaml: %v", err)
+		fatal("read embedded data failed", "file", "ministries.yaml", "error", err.Error())
 	}
 	var d MinistriesData
 	if err := yaml.Unmarshal(b, &d); err != nil {
-		log.Fatalf("failed to parse ministries.yaml: %v", err)
+		fatal("parse embedded data failed", "file", "ministries.yaml", "error", err.Error())
 	}
 	return &d
+}
+
+// fatal logs a structured startup failure and exits. The embedded YAML is
+// compiled in, so a failure here is a build problem and the process cannot
+// usefully continue.
+func fatal(msg string, args ...any) {
+	slog.Error(msg, args...)
+	os.Exit(1)
 }

@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 	"sort"
 	"strconv"
@@ -10,6 +9,7 @@ import (
 	"time"
 
 	"github.com/dukerupert/south-hills-coc/internal/ical"
+	"github.com/dukerupert/south-hills-coc/internal/logging"
 )
 
 // CalendarData is passed to the calendar page template.
@@ -90,7 +90,7 @@ func (h *Handler) Calendar(w http.ResponseWriter, r *http.Request) {
 	prev, next := adjacentMonths(year, month)
 	label := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC).Format("January 2006")
 
-	h.render(w, "calendar", PageData{
+	h.render(w, r, "calendar", PageData{
 		Title:       "Calendar",
 		Description: "Building use calendar for South Hills Church of Christ.",
 		CurrentPath: "/calendar/",
@@ -139,7 +139,7 @@ func (h *Handler) CalendarEvents(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := tmpl.ExecuteTemplate(w, "calendar-grid", data); err != nil {
-		log.Printf("calendar grid template error: %v", err)
+		logging.From(r.Context()).Error("template render failed", "template", "calendar-grid", "error", err.Error())
 	}
 }
 
@@ -170,7 +170,7 @@ func (h *Handler) CalendarFeed(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := tmpl.ExecuteTemplate(w, "events-feed", data); err != nil {
-		log.Printf("events feed template error: %v", err)
+		logging.From(r.Context()).Error("template render failed", "template", "events-feed", "error", err.Error())
 	}
 }
 
@@ -181,7 +181,7 @@ func (h *Handler) fetchEvents(r *http.Request, year, month int) []ical.Event {
 	}
 	events, err := h.icalService.EventsForMonth(r.Context(), year, time.Month(month))
 	if err != nil {
-		log.Printf("ical error: %v", err)
+		logging.From(r.Context()).Error("ical fetch failed", "year", year, "month", month, "error", err.Error())
 		return nil
 	}
 	return events

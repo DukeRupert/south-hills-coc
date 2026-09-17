@@ -2,15 +2,18 @@ package handlers
 
 import (
 	"crypto/rand"
+	"fmt"
 	"html/template"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/dukerupert/south-hills-coc/internal/config"
 	"github.com/dukerupert/south-hills-coc/internal/data"
 	"github.com/dukerupert/south-hills-coc/internal/ical"
+	"github.com/dukerupert/south-hills-coc/internal/logging"
 	"github.com/dukerupert/south-hills-coc/internal/mailer"
 	"github.com/dukerupert/south-hills-coc/internal/newsletter"
 )
@@ -128,11 +131,12 @@ func formHMACSecret(cfg *config.Config) []byte {
 	}
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
-		log.Fatalf("failed to generate form HMAC secret: %v", err)
+		slog.Error("startup failed", "reason", "generate form hmac secret", "error", err.Error())
+		os.Exit(1)
 	}
 	if !cfg.IsDev() {
-		log.Printf("WARNING: FORM_HMAC_SECRET is not set; using an ephemeral key. " +
-			"Open signup forms will stop validating after a restart.")
+		slog.Warn("form hmac secret unset",
+			"detail", "using an ephemeral key; open signup forms stop validating after a restart")
 	}
 	return b
 }
@@ -175,7 +179,8 @@ func (h *Handler) parseAllTemplates() map[string]*template.Template {
 
 		tmpl, err := template.New("").Funcs(funcMap).ParseFiles(files...)
 		if err != nil {
-			log.Fatalf("failed to parse template %s: %v", page, err)
+			slog.Error("startup failed", "reason", "parse template", "template", page, "error", err.Error())
+			os.Exit(1)
 		}
 		templates[page] = tmpl
 	}
@@ -187,7 +192,8 @@ func (h *Handler) parseGridTemplate() *template.Template {
 	file := filepath.Join(h.templateDir, "partials", "calendar-grid.html")
 	tmpl, err := template.New("").Funcs(funcMap).ParseFiles(file)
 	if err != nil {
-		log.Fatalf("failed to parse calendar-grid template: %v", err)
+		slog.Error("startup failed", "reason", "parse template", "template", "calendar-grid", "error", err.Error())
+		os.Exit(1)
 	}
 	return tmpl
 }
@@ -204,7 +210,8 @@ func (h *Handler) parseFeedTemplate() *template.Template {
 	file := filepath.Join(h.templateDir, "partials", "events-feed.html")
 	tmpl, err := template.New("").Funcs(funcMap).ParseFiles(file)
 	if err != nil {
-		log.Fatalf("failed to parse events-feed template: %v", err)
+		slog.Error("startup failed", "reason", "parse template", "template", "events-feed", "error", err.Error())
+		os.Exit(1)
 	}
 	return tmpl
 }
@@ -221,7 +228,8 @@ func (h *Handler) parseReserveResultTemplate() *template.Template {
 	file := filepath.Join(h.templateDir, "partials", "reserve-result.html")
 	tmpl, err := template.New("").Funcs(funcMap).ParseFiles(file)
 	if err != nil {
-		log.Fatalf("failed to parse reserve-result template: %v", err)
+		slog.Error("startup failed", "reason", "parse template", "template", "reserve-result", "error", err.Error())
+		os.Exit(1)
 	}
 	return tmpl
 }
@@ -233,7 +241,7 @@ func (h *Handler) getReserveResultTemplate() *template.Template {
 	return h.reserveResultTemplate
 }
 
-func (h *Handler) render(w http.ResponseWriter, page string, pd PageData) {
+func (h *Handler) render(w http.ResponseWriter, r *http.Request, page string, pd PageData) {
 	pd.Config = h.Config
 	pd.Year = time.Now().Year()
 	pd.MenuItems = mainMenu
@@ -248,7 +256,7 @@ func (h *Handler) render(w http.ResponseWriter, page string, pd PageData) {
 	}
 
 	if tmpl == nil {
-		log.Printf("template %q not found", page)
+		logging.Fail(r.Context(), fmt.Errorf("template %q not found", page))
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
@@ -259,7 +267,7 @@ func (h *Handler) render(w http.ResponseWriter, page string, pd PageData) {
 	// Revalidation is cheap; the page itself is not what we are caching.
 	w.Header().Set("Cache-Control", "no-cache")
 	if err := tmpl.ExecuteTemplate(w, "base", pd); err != nil {
-		log.Printf("template execution error for %s: %v", page, err)
+		logging.Fail(r.Context(), fmt.Errorf("execute template %s: %w", page, err))
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 	}
 }

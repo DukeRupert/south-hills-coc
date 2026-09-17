@@ -1,7 +1,7 @@
 package main
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -11,6 +11,7 @@ import (
 
 	"github.com/dukerupert/south-hills-coc/internal/config"
 	"github.com/dukerupert/south-hills-coc/internal/handlers"
+	"github.com/dukerupert/south-hills-coc/internal/logging"
 	"github.com/dukerupert/south-hills-coc/internal/mailer"
 	"github.com/dukerupert/south-hills-coc/internal/newsletter"
 )
@@ -20,16 +21,21 @@ func main() {
 	_ = godotenv.Load()
 
 	cfg := config.Load()
+
+	// JSON on stdout, nothing else, before anything can log. See
+	// internal/logging: the format is a fleet-wide contract, not a preference.
+	logging.Init(cfg.IsDev())
+
 	h := handlers.New(cfg)
 
 	// Newsletter subscriber list. The database lives on a mounted volume; the
 	// directory may not exist on a fresh deployment.
 	if err := os.MkdirAll(filepath.Dir(cfg.NewsletterDBPath), 0o755); err != nil {
-		log.Fatalf("failed to create newsletter data directory: %v", err)
+		fatal("startup failed", "reason", "create newsletter data directory", "error", err.Error())
 	}
 	store, err := newsletter.Open(cfg.NewsletterDBPath)
 	if err != nil {
-		log.Fatalf("failed to open newsletter database: %v", err)
+		fatal("startup failed", "reason", "open newsletter database", "error", err.Error())
 	}
 	defer store.Close()
 
@@ -39,7 +45,8 @@ func main() {
 	} else {
 		// No credentials: log the message (including the confirmation link)
 		// instead of sending it. This is the development path.
-		log.Printf("newsletter: Postmark not configured; confirmation emails will be logged, not sent")
+		slog.Warn("mailer not configured",
+			"detail", "Postmark credentials absent; newsletter emails are logged, not sent")
 		m = mailer.Logger{}
 	}
 	h.SetNewsletter(store, m)
@@ -95,10 +102,28 @@ func main() {
 	mux.HandleFunc("/api/contact", h.HandleContact)
 	mux.HandleFunc("GET /api/health", h.HandleHealth)
 
-	log.Printf("Server starting on :%s (env=%s)", cfg.Port, cfg.AppEnv)
-	if err := http.ListenAndServe(":"+cfg.Port, mux); err != nil {
-		log.Fatal(err)
+	// One access-log line per request, with a request id the handlers inherit.
+	// /api/health is polled on a timer, so it drops to DEBUG rather than
+	// filling Loki with a line a minute.
+	srv := &http.Server{
+		Addr:    ":" + cfg.Port,
+		Handler: logging.Middleware(cfg.TrustedProxyCount, "/api/health")(mux),
+		// Without this the server writes plain text to stderr for a bad
+		// request line or a handler panic, breaking the one-format rule.
+		ErrorLog: logging.ServerErrorLog(),
 	}
+
+	slog.Info("server starting", "addr", srv.Addr, "env", cfg.AppEnv)
+	if err := srv.ListenAndServe(); err != nil {
+		fatal("server stopped", "error", err.Error())
+	}
+}
+
+// fatal logs a structured failure and exits. log.Fatalf would write plain text
+// to stderr and split the stream into two formats.
+func fatal(msg string, args ...any) {
+	slog.Error(msg, args...)
+	os.Exit(1)
 }
 
 // page registers a GET handler for a path. For paths with trailing slashes,

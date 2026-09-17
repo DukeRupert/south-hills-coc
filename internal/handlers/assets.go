@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path"
@@ -61,7 +61,7 @@ func newAssetIndex(dir string) *assetIndex {
 		}
 		sum, err := hashFile(p)
 		if err != nil {
-			log.Printf("assets: skipping %s: %v", p, err)
+			slog.Warn("asset index entry skipped", "path", p, "error", err.Error())
 			return nil
 		}
 		rel, err := filepath.Rel(dir, p)
@@ -75,7 +75,7 @@ func newAssetIndex(dir string) *assetIndex {
 		return nil
 	})
 	if err != nil {
-		log.Printf("assets: failed to index %s: %v", dir, err)
+		slog.Error("asset index failed", "dir", dir, "error", err.Error())
 	}
 	return idx
 }

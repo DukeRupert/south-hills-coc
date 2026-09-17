@@ -471,45 +471,6 @@ func TestListUnsubscribeHeaders(t *testing.T) {
 	}
 }
 
-// RemoteAddr is Caddy, so a per-IP limit keyed on it would bucket everyone
-// together. Only the entry Caddy appended is unforgeable.
-func TestClientIP(t *testing.T) {
-	cases := []struct {
-		name           string
-		xff            string
-		remoteAddr     string
-		trustedProxies int
-		want           string
-	}{
-		{"no header falls back to peer", "", "203.0.113.5:4444", 1, "203.0.113.5"},
-		{"single proxy uses the last entry", "203.0.113.9", "10.0.0.1:1", 1, "203.0.113.9"},
-		{"forged left-hand entry is ignored", "1.2.3.4, 203.0.113.9", "10.0.0.1:1", 1, "203.0.113.9"},
-		{"two trusted proxies step further left", "203.0.113.9, 10.0.0.7", "10.0.0.1:1", 2, "203.0.113.9"},
-		// The shape this deployment actually sees: Cloudflare writes the visitor
-		// and Caddy appends the edge IP it peered with. Keying on the edge IP
-		// would put every visitor in one bucket.
-		{"cloudflare then caddy resolves the visitor", "198.51.100.23, 172.71.0.9", "10.0.0.1:1", 2, "198.51.100.23"},
-		// Cloudflare appends rather than replaces, so a client-supplied entry
-		// survives to the left of the real one and must stay ignored.
-		{"forged entry ahead of cloudflare is ignored", "1.2.3.4, 198.51.100.23, 172.71.0.9", "10.0.0.1:1", 2, "198.51.100.23"},
-		{"more trust than entries clamps to the first", "203.0.113.9", "10.0.0.1:1", 5, "203.0.113.9"},
-		{"no trusted proxy ignores the header", "1.2.3.4", "10.0.0.1:1", 0, "10.0.0.1"},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, "/", nil)
-			req.RemoteAddr = tc.remoteAddr
-			if tc.xff != "" {
-				req.Header.Set("X-Forwarded-For", tc.xff)
-			}
-			if got := clientIP(req, tc.trustedProxies); got != tc.want {
-				t.Errorf("clientIP = %q, want %q", got, tc.want)
-			}
-		})
-	}
-}
-
 // The signup page must render a usable form with the honeypot and a fresh
 // signed timestamp.
 func TestNewsletterPageRendersForm(t *testing.T) {

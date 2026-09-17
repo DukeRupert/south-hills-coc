@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"net/mail"
 	"strings"
 	"time"
 
 	"github.com/dukerupert/south-hills-coc/internal/ical"
+	"github.com/dukerupert/south-hills-coc/internal/logging"
 )
 
 type ReserveRequest struct {
@@ -34,7 +34,7 @@ var validSpaces = map[string]string{
 
 // Reserve serves the reservation page.
 func (h *Handler) Reserve(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "reserve", PageData{
+	h.render(w, r, "reserve", PageData{
 		Title:       "Reserve the Building",
 		Description: "Request to use the South Hills Church of Christ building for your event.",
 		CurrentPath: "/reserve/",
@@ -44,7 +44,7 @@ func (h *Handler) Reserve(w http.ResponseWriter, r *http.Request) {
 // HandleReserve processes the reservation form via htmx.
 func (h *Handler) HandleReserve(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		h.renderReserveResult(w, "error", "Invalid form submission.", nil)
+		h.renderReserveResult(w, r, "error", "Invalid form submission.", nil)
 		return
 	}
 
@@ -62,52 +62,52 @@ func (h *Handler) HandleReserve(w http.ResponseWriter, r *http.Request) {
 	// Validate required fields
 	if req.Name == "" || req.Email == "" || req.Space == "" ||
 		req.Date == "" || req.Start == "" || req.End == "" || req.Purpose == "" {
-		h.renderReserveResult(w, "error", "All required fields must be filled out.", nil)
+		h.renderReserveResult(w, r, "error", "All required fields must be filled out.", nil)
 		return
 	}
 
 	// Validate email
 	if _, err := mail.ParseAddress(req.Email); err != nil {
-		h.renderReserveResult(w, "error", "Please enter a valid email address.", nil)
+		h.renderReserveResult(w, r, "error", "Please enter a valid email address.", nil)
 		return
 	}
 
 	// Validate space
 	spaceLabel, ok := validSpaces[req.Space]
 	if !ok {
-		h.renderReserveResult(w, "error", "Please select a valid space.", nil)
+		h.renderReserveResult(w, r, "error", "Please select a valid space.", nil)
 		return
 	}
 
 	// Parse date
 	date, err := time.Parse("2006-01-02", req.Date)
 	if err != nil {
-		h.renderReserveResult(w, "error", "Please enter a valid date.", nil)
+		h.renderReserveResult(w, r, "error", "Please enter a valid date.", nil)
 		return
 	}
 
 	// Date must be in the future
 	today := time.Now().Truncate(24 * time.Hour)
 	if date.Before(today) {
-		h.renderReserveResult(w, "error", "The date must be in the future.", nil)
+		h.renderReserveResult(w, r, "error", "The date must be in the future.", nil)
 		return
 	}
 
 	// Parse times
 	startTime, err := time.Parse("15:04", req.Start)
 	if err != nil {
-		h.renderReserveResult(w, "error", "Please enter a valid start time.", nil)
+		h.renderReserveResult(w, r, "error", "Please enter a valid start time.", nil)
 		return
 	}
 	endTime, err := time.Parse("15:04", req.End)
 	if err != nil {
-		h.renderReserveResult(w, "error", "Please enter a valid end time.", nil)
+		h.renderReserveResult(w, r, "error", "Please enter a valid end time.", nil)
 		return
 	}
 
 	// End must be after start
 	if !endTime.After(startTime) {
-		h.renderReserveResult(w, "error", "End time must be after start time.", nil)
+		h.renderReserveResult(w, r, "error", "End time must be after start time.", nil)
 		return
 	}
 
@@ -122,11 +122,11 @@ func (h *Handler) HandleReserve(w http.ResponseWriter, r *http.Request) {
 	if h.icalService != nil {
 		events, err := h.icalService.EventsForMonth(r.Context(), date.Year(), date.Month())
 		if err != nil {
-			log.Printf("ical error during reservation: %v", err)
+			logging.From(r.Context()).Warn("ical fetch failed", "context", "reservation conflict check", "error", err.Error())
 			// Continue without conflict check rather than blocking the reservation
 		} else {
 			if conflict, evt := hasConflict(events, req.Space, date, reqStart, reqEnd); conflict {
-				h.renderReserveResult(w, "conflict", "", evt)
+				h.renderReserveResult(w, r, "conflict", "", evt)
 				return
 			}
 		}
@@ -138,16 +138,16 @@ func (h *Handler) HandleReserve(w http.ResponseWriter, r *http.Request) {
 
 	// Send admin notification email
 	if err := h.sendReservationAdminEmail(req, spaceLabel, dateFormatted, timeRange, date); err != nil {
-		log.Printf("failed to send admin reservation email: %v", err)
+		logging.From(r.Context()).Error("email send failed", "kind", "reservation admin", "error", err.Error())
 		// Don't block the user — send confirmation anyway
 	}
 
 	// Send requester confirmation email
 	if err := h.sendReservationConfirmEmail(req, spaceLabel, dateFormatted, timeRange); err != nil {
-		log.Printf("failed to send reservation confirmation email: %v", err)
+		logging.From(r.Context()).Error("email send failed", "kind", "reservation confirmation", "error", err.Error())
 	}
 
-	h.renderReserveResult(w, "success", "", nil)
+	h.renderReserveResult(w, r, "success", "", nil)
 }
 
 func hasConflict(events []ical.Event, space string, date time.Time, start, end time.Time) (bool, *ical.Event) {
@@ -196,7 +196,7 @@ type reserveResultData struct {
 	Conflict *ical.Event // for conflict details
 }
 
-func (h *Handler) renderReserveResult(w http.ResponseWriter, status, message string, conflict *ical.Event) {
+func (h *Handler) renderReserveResult(w http.ResponseWriter, r *http.Request, status, message string, conflict *ical.Event) {
 	tmpl := h.getReserveResultTemplate()
 	if tmpl == nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -211,7 +211,7 @@ func (h *Handler) renderReserveResult(w http.ResponseWriter, status, message str
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := tmpl.ExecuteTemplate(w, "reserve-result", data); err != nil {
-		log.Printf("reserve-result template error: %v", err)
+		logging.From(r.Context()).Error("template render failed", "template", "reserve-result", "error", err.Error())
 	}
 }
 

@@ -8,12 +8,12 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/dukerupert/south-hills-coc/internal/logging"
 	"github.com/dukerupert/south-hills-coc/internal/newsletter"
 )
 
@@ -49,7 +49,7 @@ func (h *Handler) renderNewsletterForm(w http.ResponseWriter, r *http.Request, n
 	if src == "" {
 		src = r.FormValue("src")
 	}
-	h.render(w, "newsletter", PageData{
+	h.render(w, r, "newsletter", PageData{
 		Title:       "Newsletter",
 		Description: "Get the South Hills Church of Christ weekly newsletter by email.",
 		CurrentPath: "/newsletter/",
@@ -78,7 +78,7 @@ func (h *Handler) HandleNewsletterSubscribe(w http.ResponseWriter, r *http.Reque
 	// 2. Honeypot. Return the standard success page and discard; never signal
 	// rejection, or the bot learns to leave the field alone.
 	if strings.TrimSpace(r.PostFormValue("phone2")) != "" {
-		h.renderNewsletterSent(w)
+		h.renderNewsletterSent(w, r)
 		return
 	}
 
@@ -86,7 +86,7 @@ func (h *Handler) HandleNewsletterSubscribe(w http.ResponseWriter, r *http.Reque
 	switch age, err := h.verifyFormTimestamp(r.PostFormValue("ts"), time.Now()); {
 	case err != nil:
 		// Forged or missing signature. This is not a person; look like success.
-		h.renderNewsletterSent(w)
+		h.renderNewsletterSent(w, r)
 		return
 	case age < minFormAge:
 		// Plausibly an autofilling browser rather than a bot, so give a path
@@ -100,10 +100,10 @@ func (h *Handler) HandleNewsletterSubscribe(w http.ResponseWriter, r *http.Reque
 
 	// 4. Rate limits. A tripped limit looks like success for the same reason
 	// the honeypot does.
-	ip := clientIP(r, h.Config.TrustedProxyCount)
+	ip := logging.ClientIP(r, h.Config.TrustedProxyCount)
 	if !h.newsletterIPLimit.Allow(ip) || !h.newsletterGlobalLimit.Allow("global") {
-		log.Printf("newsletter: rate limit tripped for %s", ip)
-		h.renderNewsletterSent(w)
+		logging.From(r.Context()).Warn("newsletter rate limited", "remote_ip", ip)
+		h.renderNewsletterSent(w, r)
 		return
 	}
 
@@ -126,7 +126,7 @@ func (h *Handler) HandleNewsletterSubscribe(w http.ResponseWriter, r *http.Reque
 			h.renderNewsletterForm(w, r, "That doesn't look like a valid email address. Please check it and try again.")
 			return
 		}
-		log.Printf("newsletter: StartSignup(%s): %v", email, err)
+		logging.From(r.Context()).Error("newsletter signup failed", "email_domain", emailDomain(email), "error", err.Error())
 		h.renderNewsletterForm(w, r, "Something went wrong on our end. Please try again in a moment.")
 		return
 	}
@@ -135,15 +135,17 @@ func (h *Handler) HandleNewsletterSubscribe(w http.ResponseWriter, r *http.Reque
 		// Send failures are logged, not surfaced: the response must not vary,
 		// and the address can retry after the resend interval.
 		if err := h.sendConfirmationEmail(r.Context(), res.Subscriber.Email, res.ConfirmToken); err != nil {
-			log.Printf("newsletter: confirmation email to %s: %v", res.Subscriber.Email, err)
+			logging.From(r.Context()).Error("email send failed",
+				"kind", "newsletter confirmation",
+				"to_domain", emailDomain(res.Subscriber.Email), "error", err.Error())
 		}
 	}
 
-	h.renderNewsletterSent(w)
+	h.renderNewsletterSent(w, r)
 }
 
-func (h *Handler) renderNewsletterSent(w http.ResponseWriter) {
-	h.render(w, "newsletter-sent", PageData{
+func (h *Handler) renderNewsletterSent(w http.ResponseWriter, r *http.Request) {
+	h.render(w, r, "newsletter-sent", PageData{
 		Title:       "Check Your Email",
 		Description: "Confirm your newsletter subscription.",
 		CurrentPath: "/newsletter/",
@@ -155,7 +157,7 @@ func (h *Handler) renderNewsletterSent(w http.ResponseWriter) {
 // and a prefetched GET confirm would defeat double opt-in entirely by
 // confirming an address without a human ever acting.
 func (h *Handler) NewsletterConfirm(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "newsletter-confirm", PageData{
+	h.render(w, r, "newsletter-confirm", PageData{
 		Title:       "Confirm Your Subscription",
 		Description: "Confirm your newsletter subscription.",
 		CurrentPath: "/newsletter/confirm",
@@ -170,14 +172,14 @@ func (h *Handler) HandleNewsletterConfirm(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		h.renderConfirmState(w, "invalid", "")
+		h.renderConfirmState(w, r, "invalid", "")
 		return
 	}
 
 	token := r.PostFormValue("token")
 	unsubToken, err := newsletter.NewToken()
 	if err != nil {
-		log.Printf("newsletter: mint unsubscribe token: %v", err)
+		logging.Fail(r.Context(), fmt.Errorf("mint unsubscribe token: %w", err))
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
@@ -185,30 +187,32 @@ func (h *Handler) HandleNewsletterConfirm(w http.ResponseWriter, r *http.Request
 	sub, err := h.newsletterStore.Confirm(r.Context(), newsletter.HashToken(token), unsubToken)
 	switch {
 	case errors.Is(err, newsletter.ErrExpiredToken):
-		h.renderConfirmState(w, "expired", token)
+		h.renderConfirmState(w, r, "expired", token)
 		return
 	case errors.Is(err, newsletter.ErrInvalidToken):
-		h.renderConfirmState(w, "invalid", token)
+		h.renderConfirmState(w, r, "invalid", token)
 		return
 	case err != nil:
-		log.Printf("newsletter: Confirm: %v", err)
+		logging.Fail(r.Context(), fmt.Errorf("confirm subscription: %w", err))
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
 
 	if err := h.sendWelcomeEmail(r.Context(), sub); err != nil {
-		log.Printf("newsletter: welcome email to %s: %v", sub.Email, err)
+		logging.From(r.Context()).Error("email send failed",
+			"kind", "newsletter welcome",
+			"to_domain", emailDomain(sub.Email), "error", err.Error())
 	}
 
-	h.render(w, "newsletter-confirmed", PageData{
+	h.render(w, r, "newsletter-confirmed", PageData{
 		Title:       "You're Subscribed",
 		Description: "You're on the South Hills Church of Christ newsletter list.",
 		CurrentPath: "/newsletter/confirm",
 	})
 }
 
-func (h *Handler) renderConfirmState(w http.ResponseWriter, state, token string) {
-	h.render(w, "newsletter-confirm", PageData{
+func (h *Handler) renderConfirmState(w http.ResponseWriter, r *http.Request, state, token string) {
+	h.render(w, r, "newsletter-confirm", PageData{
 		Title:       "Confirm Your Subscription",
 		Description: "Confirm your newsletter subscription.",
 		CurrentPath: "/newsletter/confirm",
@@ -220,7 +224,7 @@ func (h *Handler) renderConfirmState(w http.ResponseWriter, state, token string)
 // does not mutate — a scanner prefetching this link would otherwise silently
 // unsubscribe people who never clicked.
 func (h *Handler) NewsletterUnsubscribe(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "newsletter-unsubscribe", PageData{
+	h.render(w, r, "newsletter-unsubscribe", PageData{
 		Title:       "Unsubscribe",
 		Description: "Unsubscribe from the South Hills Church of Christ newsletter.",
 		CurrentPath: "/newsletter/unsubscribe",
@@ -239,7 +243,7 @@ func (h *Handler) HandleNewsletterUnsubscribe(w http.ResponseWriter, r *http.Req
 	if err := r.ParseForm(); err == nil {
 		h.unsubscribe(r.Context(), r.PostFormValue("token"))
 	}
-	h.render(w, "newsletter-unsubscribed", PageData{
+	h.render(w, r, "newsletter-unsubscribed", PageData{
 		Title:       "Unsubscribed",
 		Description: "You have been removed from the newsletter list.",
 		CurrentPath: "/newsletter/unsubscribe",
@@ -268,7 +272,7 @@ func (h *Handler) unsubscribe(ctx context.Context, token string) {
 	}
 	if err := h.newsletterStore.UnsubscribeByToken(ctx, token); err != nil &&
 		!errors.Is(err, newsletter.ErrInvalidToken) {
-		log.Printf("newsletter: UnsubscribeByToken: %v", err)
+		logging.From(ctx).Error("newsletter unsubscribe failed", "error", err.Error())
 	}
 }
 
@@ -335,4 +339,15 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n]
+}
+
+// emailDomain returns the domain part of an address for logging. The local
+// part is the subscriber's identity and the log stream is shared across the
+// fleet, so it stays out of Loki; the domain is what is actually useful when
+// diagnosing a delivery failure.
+func emailDomain(addr string) string {
+	if _, domain, ok := strings.Cut(addr, "@"); ok {
+		return domain
+	}
+	return ""
 }

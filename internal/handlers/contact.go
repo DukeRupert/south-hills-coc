@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"strings"
+
+	"github.com/dukerupert/south-hills-coc/internal/logging"
 )
 
 type ContactRequest struct {
@@ -82,7 +83,7 @@ func (h *Handler) HandleContact(w http.ResponseWriter, r *http.Request) {
 	if h.Config.TurnstileSecret != "" {
 		verified, err := verifyTurnstile(req.TurnstileResponse, h.Config.TurnstileSecret)
 		if err != nil {
-			log.Printf("Turnstile verification error: %v", err)
+			logging.Fail(r.Context(), fmt.Errorf("turnstile verify: %w", err))
 			sendJSON(w, http.StatusInternalServerError, map[string]string{"error": "Verification failed"})
 			return
 		}
@@ -93,7 +94,7 @@ func (h *Handler) HandleContact(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.sendEmail(req); err != nil {
-		log.Printf("Email send error: %v", err)
+		logging.Fail(r.Context(), fmt.Errorf("send contact email: %w", err))
 		sendJSON(w, http.StatusInternalServerError, map[string]string{"error": "Failed to send message"})
 		return
 	}
