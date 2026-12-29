@@ -7,10 +7,14 @@ import (
 )
 
 func (h *Handler) Home(w http.ResponseWriter, r *http.Request) {
+	now := churchNow()
 	h.render(w, r, "home", PageData{
 		Title:       "South Hills Church of Christ | Helena, MT | Sunday Worship 10:30 AM",
 		IsHome:      true,
 		CurrentPath: "/",
+		Leadership:  h.leadershipData,
+		NextSunday:  nextSunday(now).Format("January 2"),
+		Upcoming:    h.upcoming(now),
 	})
 }
 

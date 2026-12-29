@@ -23,6 +23,7 @@ type Handler struct {
 	leadershipData        *data.LeadershipData
 	ministriesData        *data.MinistriesData
 	icalService           *ical.Service
+	upcomingEvents        upcomingCache
 	templates             map[string]*template.Template
 	gridTemplate          *template.Template
 	feedTemplate          *template.Template
@@ -53,6 +54,8 @@ type PageData struct {
 	Calendar    *CalendarData
 	Newsletter  *NewsletterData
 	MenuItems   []MenuItem
+	NextSunday  string          // home page: "January 3"
+	Upcoming    []UpcomingEvent // home page
 }
 
 type MenuItem struct {
@@ -103,6 +106,7 @@ func New(cfg *config.Config) *Handler {
 	// Initialize iCal service if configured
 	if cfg.ICalFeedURL != "" {
 		h.icalService = ical.NewService(cfg.ICalFeedURL)
+		h.upcoming(churchNow()) // warm the home page's list before the first visitor
 	}
 
 	// Per-IP: 5 submissions/hour. Global: 20/hour. In-memory is sufficient at

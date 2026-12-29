@@ -56,6 +56,14 @@ Internet → Outer Caddy (HTTPS) → Docker Container (HTTP:8082)
 - `templates/partials/schema.html` - Schema.org structured data (Church, WebSite)
 - `templates/pages/*.html` - Page-specific content blocks
 
+### Home page and the calendar
+The iCal feed is a building-use calendar with private meetings and people's
+names on it. The home page's "Coming up" list is therefore opt-in
+(`internal/handlers/upcoming.go`): an event shows only if it is named in
+`homeEvents` or the office types `#home` in its description. The page never
+waits on the feed; it renders the last fetch and refreshes in the background.
+The weekly times under "Every week" are written in `home.html`.
+
 ### Data Files
 - `internal/data/leadership.yaml` - Church leadership (staff, elders, deacons)
 - `internal/data/ministries.yaml` - Ministry descriptions by category

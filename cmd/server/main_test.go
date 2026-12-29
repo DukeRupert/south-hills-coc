@@ -88,3 +88,19 @@ func TestContactAcceptsShortMessage(t *testing.T) {
 		t.Errorf("blank message = %d, want 400", got)
 	}
 }
+
+func TestHomeIsUsableWithoutTheCalendar(t *testing.T) {
+	cfg, mux := testMux(t)
+	body := do(mux, "GET", "/", "").Body.String()
+	for _, want := range []string{
+		"This Sunday, ", cfg.YouTubeLiveURL, "tithe.ly", `href="/visit/"`, `href="/about/doctrine/"`,
+		"10:30 AM", "Lance Love", "</html>",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home page missing %q", want)
+		}
+	}
+	if strings.Contains(body, "Coming up") {
+		t.Error("home page shows an empty Coming up section")
+	}
+}

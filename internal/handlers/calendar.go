@@ -189,6 +189,7 @@ func (h *Handler) fetchEvents(r *http.Request, year, month int) []ical.Event {
 
 func toEventView(e ical.Event) EventView {
 	sl := spaceLabels[e.Space]
+	e.Description = strings.TrimSpace(homeTagPattern.ReplaceAllString(e.Description, ""))
 	return EventView{
 		Summary:     e.Summary,
 		TimeRange:   formatTimeRange(e.Start, e.End),
