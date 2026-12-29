@@ -79,7 +79,7 @@ func (h *Handler) HandleContact(w http.ResponseWriter, r *http.Request) {
 
 	// Verify Turnstile
 	if h.Config.TurnstileSecret != "" {
-		verified, err := verifyTurnstile(req.TurnstileResponse, h.Config.TurnstileSecret)
+		verified, err := verifyTurnstile(turnstileVerifyURL, req.TurnstileResponse, h.Config.TurnstileSecret)
 		if err != nil {
 			logging.Fail(r.Context(), fmt.Errorf("turnstile verify: %w", err))
 			sendJSON(w, http.StatusInternalServerError, map[string]string{"error": "Verification failed"})
@@ -104,13 +104,15 @@ func (h *Handler) HandleHealth(w http.ResponseWriter, r *http.Request) {
 	sendJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func verifyTurnstile(token, secret string) (bool, error) {
-	data := fmt.Sprintf("secret=%s&response=%s", secret, token)
-	resp, err := http.Post(
-		"https://challenges.cloudflare.com/turnstile/v0/siteverify",
-		"application/x-www-form-urlencoded",
-		strings.NewReader(data),
-	)
+const turnstileVerifyURL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+
+func verifyTurnstile(verifyURL, token, secret string) (bool, error) {
+	// The token is visitor input. PostForm encodes it, so it can't smuggle a
+	// second "secret" or any other parameter into the request.
+	resp, err := http.PostForm(verifyURL, url.Values{
+		"secret":   {secret},
+		"response": {token},
+	})
 	if err != nil {
 		return false, err
 	}
