@@ -44,6 +44,7 @@ type PageData struct {
 	Title       string
 	Description string
 	IsHome      bool
+	NotFound    bool
 	CurrentPath string
 	Year        int
 	Content     template.HTML
@@ -57,14 +58,30 @@ type PageData struct {
 type MenuItem struct {
 	Name string
 	URL  string
+	// External marks an off-site link for members (stream, giving). It opens
+	// in a new tab and is styled apart from the site's own pages.
+	External bool
 }
 
 var mainMenu = []MenuItem{
 	{Name: "Visit", URL: "/visit/"},
+	{Name: "Beliefs", URL: "/about/doctrine/"},
 	{Name: "About", URL: "/about/"},
 	{Name: "Ministries", URL: "/ministries/"},
 	{Name: "Events", URL: "/events/"},
 	{Name: "Contact", URL: "/contact/"},
+}
+
+// menuItems is the site menu followed by whichever member links are configured.
+func menuItems(cfg *config.Config) []MenuItem {
+	items := append([]MenuItem(nil), mainMenu...)
+	if cfg.YouTubeLiveURL != "" {
+		items = append(items, MenuItem{Name: "Watch", URL: cfg.YouTubeLiveURL, External: true})
+	}
+	if cfg.GivingURL != "" {
+		items = append(items, MenuItem{Name: "Give", URL: cfg.GivingURL, External: true})
+	}
+	return items
 }
 
 func New(cfg *config.Config) *Handler {
@@ -159,7 +176,7 @@ func (h *Handler) parseAllTemplates() map[string]*template.Template {
 	pages := []string{
 		"home", "visit", "contact",
 		"about", "about-leadership", "about-doctrine",
-		"ministries", "events", "calendar", "reserve",
+		"ministries", "events", "calendar", "reserve", "not-found",
 		"newsletter", "newsletter-sent", "newsletter-confirm",
 		"newsletter-confirmed", "newsletter-unsubscribe", "newsletter-unsubscribed",
 	}
@@ -242,9 +259,13 @@ func (h *Handler) getReserveResultTemplate() *template.Template {
 }
 
 func (h *Handler) render(w http.ResponseWriter, r *http.Request, page string, pd PageData) {
+	h.renderStatus(w, r, http.StatusOK, page, pd)
+}
+
+func (h *Handler) renderStatus(w http.ResponseWriter, r *http.Request, status int, page string, pd PageData) {
 	pd.Config = h.Config
 	pd.Year = time.Now().Year()
-	pd.MenuItems = mainMenu
+	pd.MenuItems = menuItems(h.Config)
 
 	var tmpl *template.Template
 	if h.isDev {
@@ -266,6 +287,9 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request, page string, pd
 	// A cached page would keep pointing browsers at the previous build's URLs.
 	// Revalidation is cheap; the page itself is not what we are caching.
 	w.Header().Set("Cache-Control", "no-cache")
+	if status != http.StatusOK {
+		w.WriteHeader(status)
+	}
 	if err := tmpl.ExecuteTemplate(w, "base", pd); err != nil {
 		logging.Fail(r.Context(), fmt.Errorf("execute template %s: %w", page, err))
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)

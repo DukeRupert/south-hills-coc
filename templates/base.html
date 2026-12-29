@@ -32,8 +32,12 @@
   <meta name="twitter:description" content="{{if .Description}}{{.Description}}{{else}}{{.Config.Description}}{{end}}">
   <meta name="twitter:image" content="{{.Config.BaseURL}}static/images/og-image.jpg">
 
+  {{if .NotFound}}
+  <meta name="robots" content="noindex">
+  {{else}}
   <!-- Canonical URL -->
   <link rel="canonical" href="{{.Config.BaseURL}}{{if not .IsHome}}{{slice .CurrentPath 1}}{{end}}">
+  {{end}}
 
   <!-- Favicon -->
   <link rel="icon" type="image/x-icon" href="{{asset "favicon.ico"}}">

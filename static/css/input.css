@@ -10,6 +10,7 @@
   --color-rust-dark: #7A4639;
   --color-rust-pale: #FFDAD1;
   --color-sage: #48967D;
+  --color-sage-text: #30705C; /* sage, darkened to pass AA as small text on stone */
   --color-sage-dark: #35413D;
   --color-brown: #57443F;
   --color-stone: #F4F0EB;
@@ -278,6 +279,11 @@ img {
   border-bottom-color: transparent;
 }
 
+/* Member links (stream, giving) sit apart from the site's own pages */
+.nav-link-member {
+  color: var(--color-primary-pale);
+}
+
 .nav-toggle {
   display: none;
   background: none;
@@ -390,6 +396,66 @@ address {
   letter-spacing: 1px;
 }
 
+/* Quick Links (home) — the member's shortcut row */
+.quick-links {
+  background: var(--color-background-alt);
+  border-bottom: 0.5px solid var(--color-border);
+}
+
+.quick-links ul {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--spacing-md);
+  list-style: none;
+  display: flex;
+  gap: var(--spacing-md);
+}
+
+.quick-links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--color-heading);
+}
+
+.quick-links a:hover {
+  color: var(--color-primary-dark);
+}
+
+.quick-links svg {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+/* Beliefs */
+.belief-lead {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  line-height: 1.5;
+  color: var(--color-heading);
+  margin: 0 0 var(--spacing-md);
+}
+
+.belief {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) 0;
+  border-top: 0.5px solid var(--color-border);
+}
+
+.belief h2,
+.belief p {
+  margin: 0;
+}
+
+.belief p {
+  line-height: 1.8;
+}
+
 /* Hero Section */
 .hero {
   background: var(--color-background);
@@ -475,7 +541,7 @@ address {
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -643,7 +709,7 @@ address {
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -697,7 +763,7 @@ address {
   margin-bottom: var(--spacing-xs);
 }
 
-.page-intro p {
+.page-intro p:not(.eyebrow) {
   font-size: 0.875rem;
   font-weight: 300;
   color: var(--color-text);
@@ -780,24 +846,23 @@ address {
   background: var(--color-dark-bg);
   color: white;
   padding: var(--spacing-xs) var(--spacing-sm);
-  text-align: center;
-  font-size: 0.9rem;
+  font-size: 0.8125rem;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.25rem 0;
+  gap: 0.125rem 1rem;
+}
+
+.quick-info-links {
+  display: flex;
+  gap: 1rem;
 }
 
 .quick-info-bar a {
   color: white;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
-}
-
-.quick-info-bar span {
-  margin: 0 var(--spacing-xs);
-  opacity: 0.5;
 }
 
 /* Buttons */
@@ -867,7 +932,7 @@ address {
 .btn-text {
   background: none;
   border: none;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   font-size: 0.75rem;
   letter-spacing: 0.04em;
   font-weight: 400;
@@ -1270,7 +1335,7 @@ address {
   font-family: var(--font-body);
   font-style: normal;
   font-size: 0.625rem;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1573,15 +1638,8 @@ address {
   }
 }
 
-/* Responsive - Mobile */
-@media (max-width: 768px) {
-  h1 { font-size: 2rem; }
-  h2 { font-size: 1.5rem; }
-
-  .quick-info-bar {
-    display: flex;
-  }
-
+/* Responsive - Nav collapses before the rest: eight items need the room */
+@media (max-width: 960px) {
   .nav-toggle {
     display: block;
   }
@@ -1605,14 +1663,41 @@ address {
   }
 
   .nav-menu.active {
-    max-height: 400px;
+    max-height: 600px;
     opacity: 1;
     padding-top: var(--spacing-md);
     padding-bottom: var(--spacing-md);
   }
+}
+
+/* Responsive - Mobile */
+@media (max-width: 768px) {
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.5rem; }
+
+  .quick-info-bar {
+    display: flex;
+  }
 
   .hero {
     padding: var(--spacing-lg) var(--spacing-sm);
+  }
+
+  .quick-links ul {
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    padding: 0 var(--spacing-sm);
+  }
+
+  .quick-links a {
+    gap: 6px;
+    font-size: 0.8125rem;
+  }
+
+  .belief {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-xs);
+    padding: 1.5rem 0;
   }
 
   .hero-layout {
@@ -1748,18 +1833,8 @@ address {
   .sig-divider-text { white-space: normal; text-align: center; }
 }
 
-/* Narrow screens — hide quick-info dividers, stack time inputs */
+/* Narrow screens — stack time inputs */
 @media (max-width: 420px) {
-  .quick-info-bar span[aria-hidden] {
-    display: none;
-  }
-
-  .quick-info-bar {
-    flex-direction: column;
-    gap: 0.125rem;
-    font-size: 0.8rem;
-  }
-
   .form-row {
     grid-template-columns: 1fr;
   }
@@ -1789,7 +1864,7 @@ address {
 
 .calendar-nav-btn:hover {
   border-color: var(--color-sage);
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   background: transparent;
 }
 
@@ -1950,7 +2025,7 @@ address {
 
 .view-toggle-btn:hover {
   border-color: var(--color-sage);
-  color: var(--color-sage);
+  color: var(--color-sage-text);
 }
 
 .view-toggle-btn-active {

@@ -85,8 +85,11 @@ Internet → Outer Caddy (HTTPS) → Docker Container (HTTP:8082)
 | `GET /newsletter/unsubscribe` | NewsletterUnsubscribe | newsletter-unsubscribe.html |
 | `POST /newsletter/unsubscribe` | HandleNewsletterUnsubscribe | newsletter-unsubscribed.html |
 | `POST /newsletter/unsubscribe/one-click` | HandleNewsletterOneClick | - |
+| `GET /give` | redirect to `GivingURL` | - |
+| `GET /live` | redirect to `YouTubeLiveURL` | - |
 | `POST /api/contact` | HandleContact | - |
 | `GET /api/health` | HandleHealth | - |
+| anything else | NotFound (404) | not-found.html |
 
 ## Environment Variables
 

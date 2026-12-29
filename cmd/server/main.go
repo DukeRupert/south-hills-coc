@@ -51,6 +51,28 @@ func main() {
 	}
 	h.SetNewsletter(store, m)
 
+	mux := routes(cfg, h)
+
+	// One access-log line per request, with a request id the handlers inherit.
+	// /api/health is polled on a timer, so it drops to DEBUG rather than
+	// filling Loki with a line a minute.
+	srv := &http.Server{
+		Addr:    ":" + cfg.Port,
+		Handler: logging.Middleware(cfg.TrustedProxyCount, "/api/health")(mux),
+		// Without this the server writes plain text to stderr for a bad
+		// request line or a handler panic, breaking the one-format rule.
+		ErrorLog: logging.ServerErrorLog(),
+	}
+
+	slog.Info("server starting", "addr", srv.Addr, "env", cfg.AppEnv)
+	if err := srv.ListenAndServe(); err != nil {
+		fatal("server stopped", "error", err.Error())
+	}
+}
+
+// routes registers every handler. Separate from main so tests can exercise the
+// real route table.
+func routes(cfg *config.Config, h *handlers.Handler) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	// Static files. Serves both the fingerprinted name a template emits and the
@@ -79,6 +101,12 @@ func main() {
 	page(mux, "/events/", h.Events)
 	page(mux, "/contact/", h.Contact)
 
+	// Short addresses for the bulletin and for saying aloud. Temporary
+	// redirects: the giving provider or channel may change, and a browser
+	// caches a 301 indefinitely.
+	shortLink(mux, "/give", cfg.GivingURL)
+	shortLink(mux, "/live", cfg.YouTubeLiveURL)
+
 	// htmx endpoints
 	mux.HandleFunc("GET /calendar/events", h.CalendarEvents)
 	mux.HandleFunc("GET /calendar/feed", h.CalendarFeed)
@@ -90,6 +118,8 @@ func main() {
 	// human ever clicking.
 	page(mux, "/newsletter/", h.Newsletter)
 	mux.HandleFunc("POST /newsletter/subscribe", h.HandleNewsletterSubscribe)
+	// The signup result is served at this URL, so a revisit arrives as a GET.
+	mux.Handle("GET /newsletter/subscribe", http.RedirectHandler("/newsletter/", http.StatusSeeOther))
 	mux.HandleFunc("GET /newsletter/confirm", h.NewsletterConfirm)
 	mux.HandleFunc("POST /newsletter/confirm", h.HandleNewsletterConfirm)
 	mux.HandleFunc("GET /newsletter/unsubscribe", h.NewsletterUnsubscribe)
@@ -102,21 +132,11 @@ func main() {
 	mux.HandleFunc("/api/contact", h.HandleContact)
 	mux.HandleFunc("GET /api/health", h.HandleHealth)
 
-	// One access-log line per request, with a request id the handlers inherit.
-	// /api/health is polled on a timer, so it drops to DEBUG rather than
-	// filling Loki with a line a minute.
-	srv := &http.Server{
-		Addr:    ":" + cfg.Port,
-		Handler: logging.Middleware(cfg.TrustedProxyCount, "/api/health")(mux),
-		// Without this the server writes plain text to stderr for a bad
-		// request line or a handler panic, breaking the one-format rule.
-		ErrorLog: logging.ServerErrorLog(),
-	}
+	// Everything else. Registered without a method because "GET /" would
+	// conflict with the method-less /api/contact pattern.
+	mux.HandleFunc("/", h.NotFound)
 
-	slog.Info("server starting", "addr", srv.Addr, "env", cfg.AppEnv)
-	if err := srv.ListenAndServe(); err != nil {
-		fatal("server stopped", "error", err.Error())
-	}
+	return mux
 }
 
 // fatal logs a structured failure and exits. log.Fatalf would write plain text
@@ -127,17 +147,29 @@ func fatal(msg string, args ...any) {
 }
 
 // page registers a GET handler for a path. For paths with trailing slashes,
-// it also redirects the non-trailing-slash version.
+// it also redirects the non-trailing-slash version. The match is exact, so an
+// unknown path under a page is a 404 rather than a duplicate of that page.
 func page(mux *http.ServeMux, path string, handler http.HandlerFunc) {
 	if path == "/" {
 		mux.HandleFunc("GET /{$}", handler)
 		return
 	}
-	mux.HandleFunc("GET "+path, handler)
+	mux.HandleFunc("GET "+path+"{$}", handler)
 	if strings.HasSuffix(path, "/") {
 		trimmed := strings.TrimSuffix(path, "/")
 		mux.HandleFunc("GET "+trimmed, func(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, path, http.StatusMovedPermanently)
 		})
 	}
+}
+
+// shortLink redirects path, with or without a trailing slash, to target. An
+// empty target registers nothing, leaving the path a 404.
+func shortLink(mux *http.ServeMux, path, target string) {
+	if target == "" {
+		return
+	}
+	redirect := http.RedirectHandler(target, http.StatusFound)
+	mux.Handle("GET "+path, redirect)
+	mux.Handle("GET "+path+"/{$}", redirect)
 }

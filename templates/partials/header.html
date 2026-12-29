@@ -2,11 +2,11 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div class="quick-info-bar" role="banner">
-  <strong>Sundays:</strong> {{.Config.BibleClass}} &amp; {{.Config.Worship}}
-  <span aria-hidden="true">|</span>
-  <a href="https://www.google.com/maps/dir/?api=1&destination={{.Config.Latitude}},{{.Config.Longitude}}" target="_blank" rel="noopener" aria-label="Get directions to {{.Config.Address}}">Get Directions</a>
-  <span aria-hidden="true">|</span>
-  <a href="tel:{{.Config.Phone}}" aria-label="Call us at {{.Config.Phone}}">{{.Config.Phone}}</a>
+  <span class="quick-info-times"><strong>Sundays</strong> {{.Config.BibleClass}} class, {{.Config.Worship}} worship</span>
+  <span class="quick-info-links">
+    <a href="https://www.google.com/maps/dir/?api=1&destination={{.Config.Latitude}},{{.Config.Longitude}}" target="_blank" rel="noopener" aria-label="Get directions to {{.Config.Address}}">Get Directions</a>
+    <a href="tel:{{.Config.Phone}}" aria-label="Call us at {{.Config.Phone}}">{{.Config.Phone}}</a>
+  </span>
 </div>
 
 <header class="site-header">
@@ -28,9 +28,10 @@
         <li class="nav-item" role="none">
           <a href="{{.URL}}"
              role="menuitem"
-             class="nav-link{{if eq $.CurrentPath .URL}} active{{end}}"
+             class="nav-link{{if .External}} nav-link-member{{end}}{{if eq $.CurrentPath .URL}} active{{end}}"
+             {{if .External}}target="_blank" rel="noopener"{{end}}
              {{if eq $.CurrentPath .URL}}aria-current="page"{{end}}>
-            {{.Name}}
+            {{.Name}}{{if .External}}<span class="sr-only"> (opens in new tab)</span>{{end}}
           </a>
         </li>
       {{end}}

@@ -89,6 +89,16 @@ func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// NotFound renders the 404 page for any path no other route claims.
+func (h *Handler) NotFound(w http.ResponseWriter, r *http.Request) {
+	h.renderStatus(w, r, http.StatusNotFound, "not-found", PageData{
+		Title:       "Page Not Found",
+		Description: "We couldn't find that page.",
+		CurrentPath: "/",
+		NotFound:    true,
+	})
+}
+
 type sitemapURL struct {
 	Loc        string `xml:"loc"`
 	ChangeFreq string `xml:"changefreq"`
