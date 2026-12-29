@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/dukerupert/south-hills-coc/internal/logging"
@@ -121,14 +123,12 @@ func verifyTurnstile(token, secret string) (bool, error) {
 	return result.Success, nil
 }
 
-func (h *Handler) sendEmail(req ContactRequest) error {
-	if h.Config.PostmarkToken == "" || h.Config.FromEmail == "" || h.Config.ToEmail == "" {
-		return fmt.Errorf("email configuration not set")
-	}
-
-	email := PostmarkEmail{
-		From:    h.Config.FromEmail,
-		To:      h.Config.ToEmail,
+// contactEmail builds the message sent to the office. Every field is typed by a
+// stranger, so each is escaped before it goes into the HTML body.
+func contactEmail(from, to string, req ContactRequest) PostmarkEmail {
+	return PostmarkEmail{
+		From:    from,
+		To:      to,
 		Subject: fmt.Sprintf("Contact Form: Message from %s", req.Name),
 		TextBody: fmt.Sprintf("New contact form submission:\n\nName: %s\nEmail: %s\nPhone: %s\n\nMessage:\n%s\n",
 			req.Name, req.Email, req.Phone, req.Message),
@@ -138,9 +138,20 @@ func (h *Handler) sendEmail(req ContactRequest) error {
 <p><strong>Phone:</strong> %s</p>
 <h3>Message:</h3>
 <p>%s</p>`,
-			req.Name, req.Email, req.Email, req.Phone,
-			strings.ReplaceAll(req.Message, "\n", "<br>")),
+			html.EscapeString(req.Name),
+			// Path-escaped too, so "?bcc=..." can't add headers to a reply.
+			html.EscapeString(url.PathEscape(req.Email)), html.EscapeString(req.Email),
+			html.EscapeString(req.Phone),
+			strings.ReplaceAll(html.EscapeString(req.Message), "\n", "<br>")),
 	}
+}
+
+func (h *Handler) sendEmail(req ContactRequest) error {
+	if h.Config.PostmarkToken == "" || h.Config.FromEmail == "" || h.Config.ToEmail == "" {
+		return fmt.Errorf("email configuration not set")
+	}
+
+	email := contactEmail(h.Config.FromEmail, h.Config.ToEmail, req)
 
 	body, err := json.Marshal(email)
 	if err != nil {
