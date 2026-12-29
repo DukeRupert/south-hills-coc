@@ -94,7 +94,7 @@ func Load() *Config {
 		Latitude:         "46.570233",
 		Longitude:        "-111.9714227",
 		TurnstileSiteKey: envOr("TURNSTILE_SITE_KEY", "0x4AAAAAACHhuM2lhHmWLq04"),
-		YouTubeChannel:   "@southhillscoc",
+		YouTubeChannel:   "@SouthHillsCofC",
 
 		Street:     "2294 Deerfield Ln",
 		City:       "Helena",
@@ -105,8 +105,8 @@ func Load() *Config {
 		BibleClass: "9:30 AM",
 		Worship:    "10:30 AM",
 
-		YouTubeURL:     "https://www.youtube.com/@southhillscoc",
-		YouTubeLiveURL: "https://www.youtube.com/@southhillscoc/live",
+		YouTubeURL:     "https://www.youtube.com/@SouthHillsCofC",
+		YouTubeLiveURL: "https://www.youtube.com/@SouthHillsCofC/live",
 		GivingURL:      "https://give.tithe.ly/?formId=cd988f16-9c1f-4906-a76e-76e42be71c80",
 
 		PostmarkToken:   os.Getenv("POSTMARK_TOKEN"),
