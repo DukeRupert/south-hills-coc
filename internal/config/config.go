@@ -32,7 +32,10 @@ type Config struct {
 	Worship    string
 
 	YouTubeURL string
-	GivingURL  string
+	// YouTubeLiveURL is resolved by YouTube to the stream in progress, so
+	// viewers skip hunting through the channel page for it.
+	YouTubeLiveURL string
+	GivingURL      string
 
 	PostmarkToken   string
 	FromEmail       string
@@ -102,8 +105,9 @@ func Load() *Config {
 		BibleClass: "9:30 AM",
 		Worship:    "10:30 AM",
 
-		YouTubeURL: "https://www.youtube.com/@southhillscoc",
-		GivingURL:  "https://give.tithe.ly/?formId=cd988f16-9c1f-4906-a76e-76e42be71c80",
+		YouTubeURL:     "https://www.youtube.com/@southhillscoc",
+		YouTubeLiveURL: "https://www.youtube.com/@southhillscoc/live",
+		GivingURL:      "https://give.tithe.ly/?formId=cd988f16-9c1f-4906-a76e-76e42be71c80",
 
 		PostmarkToken:   os.Getenv("POSTMARK_TOKEN"),
 		FromEmail:       os.Getenv("FROM_EMAIL"),

@@ -29,8 +29,11 @@
     <nav class="footer-section" aria-label="Footer navigation">
       <h3>Connect</h3>
       <ul class="social-links">
+        {{if .Config.YouTubeLiveURL}}
+          <li><a href="{{.Config.YouTubeLiveURL}}" target="_blank" rel="noopener" aria-label="Watch Live on Sundays on YouTube (opens in new tab)">Watch Live on Sundays</a></li>
+        {{end}}
         {{if .Config.YouTubeURL}}
-          <li><a href="{{.Config.YouTubeURL}}" target="_blank" rel="noopener" aria-label="Watch Online on YouTube (opens in new tab)">Watch Online</a></li>
+          <li><a href="{{.Config.YouTubeURL}}" target="_blank" rel="noopener" aria-label="YouTube Channel (opens in new tab)">YouTube Channel</a></li>
         {{end}}
         {{if .Config.GivingURL}}
           <li><a href="{{.Config.GivingURL}}" target="_blank" rel="noopener" aria-label="Give Online (opens in new tab)">Give Online</a></li>
