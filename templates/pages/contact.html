@@ -58,8 +58,8 @@
 
           <div class="form-group">
             <label for="message">Message <span aria-hidden="true">*</span><span class="sr-only">(required)</span></label>
-            <textarea id="message" name="message" required minlength="40" maxlength="500" aria-required="true" aria-describedby="message-hint"></textarea>
-            <small id="message-hint" class="form-hint">Minimum 40 characters</small>
+            <textarea id="message" name="message" required maxlength="500" aria-required="true" aria-describedby="message-hint"></textarea>
+            <small id="message-hint" class="form-hint">A quick question is fine. Up to 500 characters.</small>
           </div>
 
           <!-- Cloudflare Turnstile -->
@@ -112,7 +112,6 @@
     if (!email) errors.push('Email is required.');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Please enter a valid email address.');
     if (!message) errors.push('Message is required.');
-    else if (message.length < 40) errors.push('Message must be at least 40 characters.');
 
     return errors;
   }

@@ -74,10 +74,6 @@ func (h *Handler) HandleContact(w http.ResponseWriter, r *http.Request) {
 		sendJSON(w, http.StatusBadRequest, map[string]string{"error": "Message is required"})
 		return
 	}
-	if len(req.Message) < 40 {
-		sendJSON(w, http.StatusBadRequest, map[string]string{"error": "Message must be at least 40 characters"})
-		return
-	}
 
 	// Verify Turnstile
 	if h.Config.TurnstileSecret != "" {
