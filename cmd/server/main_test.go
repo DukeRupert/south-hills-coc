@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -102,5 +103,28 @@ func TestHomeIsUsableWithoutTheCalendar(t *testing.T) {
 	}
 	if strings.Contains(body, "Coming up") {
 		t.Error("home page shows an empty Coming up section")
+	}
+}
+
+// Portraits on the Visit page come from the leadership data by naming
+// convention, so a new elder without a thumbnail would show a broken image.
+func TestVisitPageImagesExist(t *testing.T) {
+	_, mux := testMux(t)
+	body := do(mux, "GET", "/visit/", "").Body.String()
+	if !strings.Contains(body, "</html>") {
+		t.Fatal("visit page did not render fully")
+	}
+	srcs := regexp.MustCompile(`src="(/static/images/[^"]+)"`).FindAllStringSubmatch(body, -1)
+	thumbs := 0
+	for _, m := range srcs {
+		if strings.Contains(m[1], "-thumb") {
+			thumbs++
+		}
+		if code := do(mux, "GET", m[1], "").Code; code != http.StatusOK {
+			t.Errorf("GET %s = %d", m[1], code)
+		}
+	}
+	if thumbs == 0 {
+		t.Error("no portraits on the visit page")
 	}
 }

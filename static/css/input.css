@@ -771,6 +771,177 @@ address {
   }
 }
 
+/* Visit page: the bulletin layout, told as one morning */
+.visit-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  font-size: 1.1875rem;
+}
+
+.visit-lead .bulletin-dateline {
+  font-size: 1.0625rem;
+}
+
+.visit-lead address {
+  font-style: normal;
+}
+
+.visit-map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+  background: var(--color-background-alt);
+  border: 0;
+  border-radius: 0 0 8px 8px;
+}
+
+.morning {
+  padding: 56px 0 32px;
+}
+
+.morning > ol > li {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 660px);
+  gap: 12px 32px;
+  padding: 36px 0;
+}
+
+.morning > ol > li + li {
+  border-top: var(--rule);
+}
+
+.bulletin .morning-when {
+  font-family: var(--font-heading);
+  font-size: 2.75rem;
+  font-weight: 300;
+  font-variant-numeric: lining-nums;
+  line-height: 0.9;
+  color: var(--color-primary);
+}
+
+.morning h3 {
+  font-size: 2rem;
+  font-style: normal;
+  color: var(--color-heading);
+  margin: 0 0 10px;
+}
+
+.morning h4 {
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--color-heading);
+  margin: 22px 0 4px;
+}
+
+.visit-people {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 6px solid var(--color-heading);
+  padding: 44px 0 64px;
+}
+
+.visit-people ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 20px;
+  margin: 12px 0 4px;
+}
+
+.visit-people li {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--color-heading);
+}
+
+.visit-people li img {
+  margin-bottom: 10px;
+}
+
+.visit-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px 72px;
+  border-top: 1px solid var(--color-heading);
+  padding: 44px 0 64px;
+}
+
+.visit-more h2,
+.visit-ask h2 {
+  margin-bottom: 14px;
+}
+
+.bulletin .morning .bulletin-singing {
+  margin-top: 20px;
+}
+
+.visit-scripture p {
+  text-wrap: balance;
+}
+
+.bulletin .visit-scripture {
+  margin: 0 auto;
+  padding: 16px 0 72px;
+}
+
+.visit-ask {
+  border-top: 1px solid var(--color-heading);
+  padding: 44px 0 80px;
+}
+
+.visit-ask .bulletin-actions {
+  margin-top: 24px;
+}
+
+@media (max-width: 960px) {
+  /* Words and directions first; the map follows them */
+  .bulletin-photo.visit-map {
+    grid-row: auto;
+    margin: 28px 0 0;
+  }
+
+  .visit-map iframe {
+    min-height: 0;
+    height: 300px;
+    border-radius: 8px;
+  }
+
+  .morning > ol > li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 28px 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .morning {
+    padding: 36px 0 12px;
+  }
+
+  .visit-people,
+  .visit-more,
+  .visit-ask {
+    padding: 32px 0 44px;
+  }
+
+  .visit-people ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+  }
+
+  .visit-people li {
+    font-size: 1.3125rem;
+  }
+
+  .visit-more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Beliefs */
 .belief-lead {
   font-family: var(--font-heading);
@@ -995,64 +1166,8 @@ address {
 }
 
 /* Expect List (vertical, icon-left) */
-.expect-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  max-width: 640px;
-}
-
-.expect-list-item {
-  display: flex;
-  gap: var(--spacing-sm);
-  align-items: flex-start;
-}
-
-.expect-list-item svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.expect-list-item h3 {
-  margin-bottom: 4px;
-}
-
-.expect-list-item p {
-  font-size: 0.8125rem;
-  color: var(--color-text);
-  line-height: 1.7;
-  margin: 0;
-}
 
 /* FAQ Grid (updated styling) */
-.faq-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--spacing-sm);
-}
-
-.faq-item {
-  background: var(--color-background);
-  border: 0.5px solid var(--color-border);
-  border-radius: 8px;
-  padding: 1.25rem;
-}
-
-.faq-item h3 {
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  font-weight: 500;
-  font-style: normal;
-  color: var(--color-heading);
-  margin-bottom: 6px;
-}
-
-.faq-item p {
-  font-size: 0.8125rem;
-  color: var(--color-text);
-  line-height: 1.7;
-  margin: 0;
-}
 
 /* Section Description */
 .section-desc {
@@ -1898,10 +2013,6 @@ address {
 
   .connect-card:first-child {
     grid-row: auto;
-  }
-
-  .faq-grid {
-    grid-template-columns: 1fr;
   }
 
   .two-column {

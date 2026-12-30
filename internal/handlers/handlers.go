@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/dukerupert/south-hills-coc/internal/config"
@@ -170,8 +171,15 @@ func (h *Handler) funcMap() template.FuncMap {
 		"safeHTML":    func(s string) template.HTML { return template.HTML(s) },
 		"currentYear": func() int { return time.Now().Year() },
 		"asset":       h.AssetURL,
+		"thumb":       thumb,
 		"formatTime":  func(t time.Time) string { return t.Format("3:04 PM") },
 	}
+}
+
+// thumb is the small version of a portrait: "x/name.png" has "x/name-thumb.webp"
+// beside it. The originals run to a megabyte each.
+func thumb(image string) string {
+	return strings.TrimSuffix(image, filepath.Ext(image)) + "-thumb.webp"
 }
 
 func (h *Handler) parseAllTemplates() map[string]*template.Template {

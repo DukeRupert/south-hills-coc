@@ -23,6 +23,7 @@ func (h *Handler) Visit(w http.ResponseWriter, r *http.Request) {
 		Title:       "Plan Your Visit",
 		Description: "Visit South Hills Church of Christ in Helena, MT. Sunday Bible Class at 9:30 AM, Worship at 10:30 AM. Located at 2294 Deerfield Ln. Families welcome!",
 		CurrentPath: "/visit/",
+		Leadership:  h.leadershipData,
 	})
 }
 
