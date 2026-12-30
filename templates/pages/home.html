@@ -6,6 +6,15 @@
       <p><strong>This Sunday, {{.NextSunday}}</strong><br>Bible class {{.Config.BibleClass}}, worship {{.Config.Worship}}</p>
       <p><a href="https://www.google.com/maps/dir/?api=1&destination={{.Config.Latitude}},{{.Config.Longitude}}" target="_blank" rel="noopener">{{.Config.Address}}<span class="sr-only"> (directions, opens in new tab)</span></a><br><a href="/visit/">New here? Plan your visit</a></p>
     </div>
+    <picture class="bulletin-photo">
+      <source type="image/webp"
+        srcset="{{asset "images/worship/congregation-400w.webp"}} 400w,
+                {{asset "images/worship/congregation-600w.webp"}} 600w,
+                {{asset "images/worship/congregation-800w.webp"}} 800w,
+                {{asset "images/worship/congregation-1200w.webp"}} 1200w"
+        sizes="(max-width: 960px) 100vw, 480px">
+      <img src="{{asset "images/worship/congregation-800w.jpg"}}" alt="People talking and shaking hands among the rows of chairs after a Sunday service; a wheelchair is by the front row" fetchpriority="high" width="800" height="533">
+    </picture>
   </header>
 
   <div class="bulletin-week">
@@ -55,15 +64,7 @@
         <a href="/visit/" class="btn btn-primary">Plan your visit</a>
         <a href="/about/doctrine/" class="btn btn-ghost">What we believe</a>
       </div>
-      <picture>
-        <source type="image/webp"
-          srcset="{{asset "images/worship/congregation-400w.webp"}} 400w,
-                  {{asset "images/worship/congregation-600w.webp"}} 600w,
-                  {{asset "images/worship/congregation-800w.webp"}} 800w,
-                  {{asset "images/worship/congregation-1200w.webp"}} 1200w"
-          sizes="(max-width: 768px) 100vw, 570px">
-        <img src="{{asset "images/worship/congregation-800w.jpg"}}" alt="People talking and shaking hands among the rows of chairs after a Sunday service; a wheelchair is by the front row" loading="lazy" width="800" height="533">
-      </picture>
+      <img class="bulletin-singing" src="{{asset "images/worship/hero-worship.webp"}}" alt="The congregation standing to sing, seen from the back rows, with the song on a screen at the front" loading="lazy" width="800" height="510">
     </div>
     <div>
       <h3>What happens at {{.Config.Worship}}</h3>

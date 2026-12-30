@@ -1,6 +1,7 @@
 {{define "header"}}
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
+{{if not .IsHome}}{{/* the home page opens with these same details */}}
 <div class="quick-info-bar" role="banner">
   <span class="quick-info-times"><strong>Sundays</strong> {{.Config.BibleClass}} class, {{.Config.Worship}} worship</span>
   <span class="quick-info-links">
@@ -8,6 +9,7 @@
     <a href="tel:{{.Config.Phone}}" aria-label="Call us at {{.Config.Phone}}">{{.Config.Phone}}</a>
   </span>
 </div>
+{{end}}
 
 <header class="site-header">
   <nav class="nav-container" aria-label="Main navigation">

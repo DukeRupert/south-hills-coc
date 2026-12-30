@@ -466,12 +466,31 @@ address {
 }
 
 .bulletin-masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42%;
+  grid-template-rows: auto 1fr;
+  column-gap: 48px;
   border-bottom: 1px solid var(--color-heading);
-  padding-bottom: 28px;
+  padding-bottom: 40px;
+}
+
+/* Hangs from the site header, beside the church name */
+.bulletin-photo {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  margin-top: -40px;
+}
+
+.bulletin .bulletin-photo img {
+  height: 100%;
+  min-height: 440px;
+  object-fit: cover;
+  object-position: 45% 100%;
+  border-radius: 0 0 8px 8px;
 }
 
 .bulletin-masthead h1 {
-  font-size: clamp(3rem, 8.6vw, 6.5rem);
+  font-size: clamp(3rem, 7vw, 5.6rem);
   line-height: 0.95;
   letter-spacing: -0.015em;
   margin: 0 0 24px;
@@ -480,8 +499,8 @@ address {
 .bulletin-dateline {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px 48px;
+  align-content: flex-start;
+  gap: 16px 48px;
   line-height: 1.75;
   color: var(--color-heading);
 }
@@ -615,7 +634,11 @@ address {
   gap: 20px;
 }
 
-.bulletin-new picture {
+/* Trims the ceiling so the people fill the frame */
+.bulletin .bulletin-singing {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 100%;
   margin-top: 8px;
 }
 
@@ -645,7 +668,7 @@ address {
 
 .bulletin-minister {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 470px;
   gap: 72px;
   border-top: 1px solid var(--color-heading);
   padding: 44px 0 88px;
@@ -658,6 +681,25 @@ address {
 }
 
 @media (max-width: 960px) {
+  .bulletin-masthead {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 28px;
+  }
+
+  /* A band across the screen, above the name */
+  .bulletin-photo {
+    grid-column: 1;
+    grid-row: 1;
+    margin: -40px calc(-1 * var(--spacing-md)) 28px;
+  }
+
+  .bulletin .bulletin-photo img {
+    height: 320px;
+    min-height: 0;
+    object-position: 50% 70%;
+    border-radius: 0;
+  }
+
   .bulletin-week {
     grid-template-columns: minmax(0, 1fr);
     gap: 40px;
@@ -685,7 +727,7 @@ address {
   }
 
   .bulletin-minister img {
-    max-width: 420px;
+    max-width: 470px;
   }
 }
 
@@ -704,6 +746,15 @@ address {
 
   .bulletin-masthead h1 {
     margin-bottom: 16px;
+  }
+
+  .bulletin-photo {
+    margin: -20px -20px 20px;
+  }
+
+  .bulletin .bulletin-photo img {
+    height: 160px; /* short, so Watch and Give stay on the first screen */
+    object-position: 50% 74%;
   }
 
   .member-links {
